@@ -187,6 +187,7 @@ class _LiveMapScreenState extends State<LiveMapScreen> with WidgetsBindingObserv
       ),
       body: BlocConsumer<LocationBloc, LocationState>(
         listener: (context, state) {
+          _checkAndShowLocationDialog(context, state);
           if (state is LocationTrackingSuccess) {
             _currentPosition = state.position;
             _updateDistance(state.position);
@@ -269,7 +270,88 @@ class _LiveMapScreenState extends State<LiveMapScreen> with WidgetsBindingObserv
                   right: 0,
                   child: _buildSavedPlacesChips(theme, savedPlaces),
                 ),
-              if (state is LocationChecking || state is LocationTrackingLoading)
+              if (state is LocationServiceDisabled ||
+                  state is LocationPermissionRequired)
+                Positioned(
+                  top: topPadding + kToolbarHeight + 12,
+                  left: 16,
+                  right: 16,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.grey[900]?.withValues(alpha: 0.95),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: Colors.amberAccent.withValues(alpha: 0.4),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.5),
+                          blurRadius: 10,
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.location_off_rounded,
+                          color: Colors.amberAccent,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            state is LocationServiceDisabled
+                                ? 'Location (GPS) is turned off'
+                                : 'Location permission required',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.amberAccent,
+                            foregroundColor: Colors.black,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          onPressed: () {
+                            if (state is LocationServiceDisabled) {
+                              context
+                                  .read<LocationBloc>()
+                                  .add(OpenLocationSettings());
+                            } else {
+                              context
+                                  .read<LocationBloc>()
+                                  .add(RequestPermission());
+                            }
+                          },
+                          child: const Text(
+                            'Enable',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              if (state is LocationChecking ||
+                  state is LocationTrackingLoading)
                 const Positioned.fill(
                   child: Center(
                     child: CircularProgressIndicator(color: Colors.amberAccent),

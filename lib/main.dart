@@ -35,19 +35,35 @@ void overlayMain() => overlayMainEntryPoint();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   try {
     await dotenv.load(fileName: "API/.env");
   } catch (e) {
     debugPrint('Error loading .env: $e');
   }
+  try {
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    }
+  } on FirebaseException catch (e) {
+    if (e.code != 'duplicate-app') {
+      rethrow;
+    }
+  } catch (e) {
+    rethrow;
+  }
 
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    systemNavigationBarColor: Colors.black, // Merge navigation bar background with app background
-    systemNavigationBarIconBrightness: Brightness.light, // Make buttons light/visible on black
-    statusBarColor: Colors.transparent, // Seamless status bar
-    statusBarIconBrightness: Brightness.light,
-  ));
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      systemNavigationBarColor:
+          Colors.black, // Merge navigation bar background with app background
+      systemNavigationBarIconBrightness:
+          Brightness.light, // Make buttons light/visible on black
+      statusBarColor: Colors.transparent, // Seamless status bar
+      statusBarIconBrightness: Brightness.light,
+    ),
+  );
 
   runApp(const MyApp());
 }
@@ -86,9 +102,7 @@ class MyApp extends StatelessWidget {
             create: (context) =>
                 ProfileBloc(RepositoryProvider.of<ProfileRepository>(context)),
           ),
-          BlocProvider<ThemeCubit>(
-            create: (context) => ThemeCubit(),
-          ),
+          BlocProvider<ThemeCubit>(create: (context) => ThemeCubit()),
         ],
         child: BlocBuilder<ThemeCubit, ThemeMode>(
           builder: (context, themeMode) {
@@ -102,11 +116,13 @@ class MyApp extends StatelessWidget {
                 builder: (context, state) {
                   if (state is Authenticated) {
                     return const MainDrawerScreen();
-                  } else if (state is AuthLoading || state is AuthInitial) {
+                  } else if (state is AuthInitial) {
                     return const Scaffold(
                       backgroundColor: Colors.black,
                       body: Center(
-                        child: CircularProgressIndicator(color: Colors.amberAccent),
+                        child: CircularProgressIndicator(
+                          color: Colors.amberAccent,
+                        ),
                       ),
                     );
                   } else {

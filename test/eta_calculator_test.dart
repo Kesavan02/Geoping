@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:geoping/features/alarm/presentation/utils/eta_calculator.dart';
+import 'package:remainder/features/alarm/presentation/utils/eta_calculator.dart';
 
 void main() {
   group('ETACalculator Tests', () {

@@ -17,6 +17,12 @@ class LocationRepositoryImpl implements LocationRepository {
   Future<LocationPermission> requestPermission() => _locationService.requestPermission();
 
   @override
+  Future<bool> openLocationSettings() => _locationService.openLocationSettings();
+
+  @override
+  Future<bool> openAppSettings() => _locationService.openAppSettings();
+
+  @override
   Future<Position> getCurrentLocation() => _locationService.getCurrentLocation();
 
   @override

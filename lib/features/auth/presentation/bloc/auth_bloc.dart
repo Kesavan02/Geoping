@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:firebase_auth/firebase_auth.dart' as firebase;
 import '../../domain/entities/app_user.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../../profile/domain/repositories/profile_repository.dart';
@@ -17,7 +18,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final ProfileRepository _profileRepository;
   StreamSubscription<AppUser?>? _userSubscription;
 
-  AuthBloc(this._authRepository, this._profileRepository) : super(AuthInitial()) {
+  AuthBloc(this._authRepository, this._profileRepository)
+    : super(AuthInitial()) {
     on<AuthCheckRequested>(_onAuthCheckRequested);
     on<SignInWithEmailRequested>(_onSignInWithEmailRequested);
     on<SignUpWithEmailRequested>(_onSignUpWithEmailRequested);
@@ -42,10 +44,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-  void _onUserChanged(
-    _UserChanged event,
-    Emitter<AuthState> emit,
-  ) {
+  void _onUserChanged(_UserChanged event, Emitter<AuthState> emit) {
     if (event.user != null) {
       emit(Authenticated(event.user!));
     } else {
@@ -59,12 +58,21 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(AuthLoading());
     try {
-      await _authRepository.signInWithEmailAndPassword(
+      final user = await _authRepository.signInWithEmailAndPassword(
         event.email,
         event.password,
       );
+      if (user != null) {
+        emit(Authenticated(user));
+      } else {
+        emit(Unauthenticated());
+      }
     } catch (e) {
-      emit(AuthFailure(e.toString()));
+      String errorMessage = e.toString();
+      if (e is firebase.FirebaseAuthException && e.message != null) {
+        errorMessage = e.message!;
+      }
+      emit(AuthFailure(errorMessage));
     }
   }
 
@@ -80,15 +88,28 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       );
       if (user != null) {
         // Create initial profile in Firestore
-        await _profileRepository.createUserProfile(UserProfile(
-          uid: user.uid,
-          email: user.email ?? '',
-          displayName: user.displayName ?? '',
-          photoUrl: user.photoUrl ?? '',
-        ));
+        try {
+          await _profileRepository.createUserProfile(
+            UserProfile(
+              uid: user.uid,
+              email: user.email ?? '',
+              displayName: user.displayName ?? '',
+              photoUrl: user.photoUrl ?? '',
+            ),
+          );
+        } catch (profileError) {
+          // Profile creation failure should not block sign up
+        }
+        emit(Authenticated(user));
+      } else {
+        emit(Unauthenticated());
       }
     } catch (e) {
-      emit(AuthFailure(e.toString()));
+      String errorMessage = e.toString();
+      if (e is firebase.FirebaseAuthException && e.message != null) {
+        errorMessage = e.message!;
+      }
+      emit(AuthFailure(errorMessage));
     }
   }
 
@@ -103,17 +124,30 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         try {
           // Check if profile exists, if not create it
           await _profileRepository.getUserProfile(user.uid);
-        } catch (e) {
-          await _profileRepository.createUserProfile(UserProfile(
-            uid: user.uid,
-            email: user.email ?? '',
-            displayName: user.displayName ?? '',
-            photoUrl: user.photoUrl ?? '',
-          ));
+        } catch (_) {
+          try {
+            await _profileRepository.createUserProfile(
+              UserProfile(
+                uid: user.uid,
+                email: user.email ?? '',
+                displayName: user.displayName ?? '',
+                photoUrl: user.photoUrl ?? '',
+              ),
+            );
+          } catch (profileError) {
+            // Profile failure should not block user authentication
+          }
         }
+        emit(Authenticated(user));
+      } else {
+        emit(Unauthenticated());
       }
     } catch (e) {
-      emit(AuthFailure(e.toString()));
+      String errorMessage = e.toString();
+      if (e is firebase.FirebaseAuthException && e.message != null) {
+        errorMessage = e.message!;
+      }
+      emit(AuthFailure(errorMessage));
     }
   }
 

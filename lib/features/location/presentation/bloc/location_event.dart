@@ -8,6 +8,10 @@ class CheckLocationSettings extends LocationEvent {}
 
 class RequestPermission extends LocationEvent {}
 
+class OpenLocationSettings extends LocationEvent {}
+
+class OpenAppSettings extends LocationEvent {}
+
 class StartLocationTracking extends LocationEvent {}
 
 class StopLocationTracking extends LocationEvent {}

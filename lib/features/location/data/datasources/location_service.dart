@@ -14,6 +14,14 @@ class LocationService {
     return await Geolocator.requestPermission();
   }
 
+  Future<bool> openLocationSettings() async {
+    return await Geolocator.openLocationSettings();
+  }
+
+  Future<bool> openAppSettings() async {
+    return await Geolocator.openAppSettings();
+  }
+
   Future<Position> getCurrentLocation() async {
     return await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(

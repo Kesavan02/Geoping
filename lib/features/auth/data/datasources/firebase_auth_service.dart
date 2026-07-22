@@ -1,36 +1,31 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart' as g_sign;
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class FirebaseAuthService {
   final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
   final g_sign.GoogleSignIn _googleSignIn = g_sign.GoogleSignIn.instance;
+  bool _isGoogleSignInInitialized = false;
 
   FirebaseAuthService() {
     _initGoogleSignIn();
   }
 
   Future<void> _initGoogleSignIn() async {
+    if (_isGoogleSignInInitialized) return;
     String? serverClientId;
     try {
-      final envContent = await rootBundle.loadString('API/.env');
-      final lines = envContent.split('\n');
-      for (var line in lines) {
-        final parts = line.split('=');
-        if (parts.length >= 2 && parts[0].trim() == 'GOOGLE_SERVER_CLIENT_ID') {
-          serverClientId = parts[1].trim().replaceAll('"', '').replaceAll("'", '');
-          break;
-        }
-      }
+      serverClientId = dotenv.env['GOOGLE_SERVER_CLIENT_ID'];
     } catch (e) {
-      debugPrint("Error loading .env file in FirebaseAuthService: $e");
+      debugPrint("Error reading GOOGLE_SERVER_CLIENT_ID from dotenv: $e");
     }
 
     try {
       await _googleSignIn.initialize(
         serverClientId: serverClientId,
       );
+      _isGoogleSignInInitialized = true;
     } catch (error) {
       debugPrint("Error initializing Google Sign-In: $error");
     }
@@ -55,18 +50,44 @@ class FirebaseAuthService {
   }
 
   Future<UserCredential?> signInWithGoogle() async {
-    // In google_sign_in 7.x, authenticate is used instead of signIn
-    final g_sign.GoogleSignInAccount googleUser = await _googleSignIn.authenticate();
+    try {
+      await _initGoogleSignIn();
+      final g_sign.GoogleSignInAccount googleUser = await _googleSignIn.authenticate();
+      final g_sign.GoogleSignInAuthentication googleAuth = googleUser.authentication;
+      
+      final String? idToken = googleAuth.idToken;
+      if (idToken == null) {
+        throw FirebaseAuthException(
+          code: 'null-id-token',
+          message: 'Google Sign-In failed to obtain an ID token.',
+        );
+      }
 
-    // In google_sign_in 7.x, authentication is a direct getter (no await)
-    final g_sign.GoogleSignInAuthentication googleAuth = googleUser.authentication;
-    
-    // Only idToken is required for Firebase Google Auth, accessToken is optional
-    final AuthCredential credential = GoogleAuthProvider.credential(
-      idToken: googleAuth.idToken,
-    );
+      final AuthCredential credential = GoogleAuthProvider.credential(
+        idToken: idToken,
+      );
 
-    return await _firebaseAuth.signInWithCredential(credential);
+      return await _firebaseAuth.signInWithCredential(credential);
+    } on g_sign.GoogleSignInException catch (e) {
+      if (e.code == g_sign.GoogleSignInExceptionCode.canceled) {
+        debugPrint("Google Sign-In canceled by the user.");
+        return null;
+      }
+      debugPrint("Error during Google Sign-In: $e");
+      rethrow;
+    } on FirebaseAuthException catch (e) {
+      debugPrint("Firebase Auth Exception during Google Sign-In: [${e.code}] ${e.message}");
+      if (e.code == 'account-exists-with-different-credential') {
+        throw FirebaseAuthException(
+          code: e.code,
+          message: 'An account already exists with this email address using Email & Password. Please sign in with your email and password above.',
+        );
+      }
+      rethrow;
+    } catch (e) {
+      debugPrint("Error during Google Sign-In: $e");
+      rethrow;
+    }
   }
 
   Future<void> signOut() async {

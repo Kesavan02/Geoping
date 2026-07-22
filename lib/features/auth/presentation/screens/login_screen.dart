@@ -27,11 +27,11 @@ class _LoginScreenState extends State<LoginScreen> {
   void _submitEmailLogin() {
     if (_formKey.currentState!.validate()) {
       context.read<AuthBloc>().add(
-            SignInWithEmailRequested(
-              _emailController.text.trim(),
-              _passwordController.text.trim(),
-            ),
-          );
+        SignInWithEmailRequested(
+          _emailController.text.trim(),
+          _passwordController.text.trim(),
+        ),
+      );
     }
   }
 
@@ -106,10 +106,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       const Text(
                         'Sign in to sync your custom bus alarms',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 14,
-                        ),
+                        style: TextStyle(color: Colors.white70, fontSize: 14),
                       ),
                       const SizedBox(height: 40),
                       // Login Card
@@ -126,7 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               color: Colors.black.withValues(alpha: 0.5),
                               blurRadius: 20,
                               spreadRadius: 5,
-                            )
+                            ),
                           ],
                         ),
                         child: Form(
@@ -140,17 +137,30 @@ class _LoginScreenState extends State<LoginScreen> {
                                 style: const TextStyle(color: Colors.white),
                                 decoration: InputDecoration(
                                   labelText: 'Email Address',
-                                  labelStyle: const TextStyle(color: Colors.white70),
-                                  prefixIcon: const Icon(Icons.email_outlined, color: Colors.amberAccent),
+                                  labelStyle: const TextStyle(
+                                    color: Colors.white70,
+                                  ),
+                                  prefixIcon: const Icon(
+                                    Icons.email_outlined,
+                                    color: Colors.amberAccent,
+                                  ),
                                   enabledBorder: UnderlineInputBorder(
-                                    borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+                                    borderSide: BorderSide(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.1,
+                                      ),
+                                    ),
                                   ),
                                   focusedBorder: const UnderlineInputBorder(
-                                    borderSide: BorderSide(color: Colors.amberAccent),
+                                    borderSide: BorderSide(
+                                      color: Colors.amberAccent,
+                                    ),
                                   ),
                                 ),
                                 validator: (value) {
-                                  if (value == null || value.isEmpty || !value.contains('@')) {
+                                  if (value == null ||
+                                      value.isEmpty ||
+                                      !value.contains('@')) {
                                     return 'Enter a valid email address';
                                   }
                                   return null;
@@ -164,13 +174,24 @@ class _LoginScreenState extends State<LoginScreen> {
                                 style: const TextStyle(color: Colors.white),
                                 decoration: InputDecoration(
                                   labelText: 'Password',
-                                  labelStyle: const TextStyle(color: Colors.white70),
-                                  prefixIcon: const Icon(Icons.lock_outline, color: Colors.amberAccent),
+                                  labelStyle: const TextStyle(
+                                    color: Colors.white70,
+                                  ),
+                                  prefixIcon: const Icon(
+                                    Icons.lock_outline,
+                                    color: Colors.amberAccent,
+                                  ),
                                   enabledBorder: UnderlineInputBorder(
-                                    borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+                                    borderSide: BorderSide(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.1,
+                                      ),
+                                    ),
                                   ),
                                   focusedBorder: const UnderlineInputBorder(
-                                    borderSide: BorderSide(color: Colors.amberAccent),
+                                    borderSide: BorderSide(
+                                      color: Colors.amberAccent,
+                                    ),
                                   ),
                                 ),
                                 validator: (value) {
@@ -186,14 +207,18 @@ class _LoginScreenState extends State<LoginScreen> {
                                 builder: (context, state) {
                                   if (state is AuthLoading) {
                                     return const Center(
-                                      child: CircularProgressIndicator(color: Colors.amberAccent),
+                                      child: CircularProgressIndicator(
+                                        color: Colors.amberAccent,
+                                      ),
                                     );
                                   }
                                   return ElevatedButton(
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: Colors.amberAccent,
                                       foregroundColor: Colors.black,
-                                      padding: const EdgeInsets.symmetric(vertical: 16),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 16,
+                                      ),
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(16),
                                       ),
@@ -202,7 +227,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                     onPressed: _submitEmailLogin,
                                     child: const Text(
                                       'Sign In',
-                                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   );
                                 },
@@ -217,41 +245,76 @@ class _LoginScreenState extends State<LoginScreen> {
                           Expanded(child: Divider(color: Colors.white24)),
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: 16),
-                            child: Text('OR', style: TextStyle(color: Colors.white38, fontSize: 12)),
+                            child: Text(
+                              'OR',
+                              style: TextStyle(
+                                color: Colors.white38,
+                                fontSize: 12,
+                              ),
+                            ),
                           ),
                           Expanded(child: Divider(color: Colors.white24)),
                         ],
                       ),
                       const SizedBox(height: 24),
                       // Google Sign In Button
-                      OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          side: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          backgroundColor: Colors.grey[900],
-                        ),
-                        onPressed: () {
-                          context.read<AuthBloc>().add(SignInWithGoogleRequested());
+                      BlocBuilder<AuthBloc, AuthState>(
+                        builder: (context, state) {
+                          final isLoading = state is AuthLoading;
+                          return OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              side: BorderSide(
+                                color: Colors.white.withValues(alpha: 0.15),
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              backgroundColor: Colors.grey[900],
+                            ),
+                            onPressed: isLoading
+                                ? null
+                                : () {
+                                    context.read<AuthBloc>().add(
+                                      SignInWithGoogleRequested(),
+                                    );
+                                  },
+                            child: isLoading
+                                ? const SizedBox(
+                                    height: 24,
+                                    width: 24,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.amberAccent,
+                                      strokeWidth: 2.5,
+                                    ),
+                                  )
+                                : Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Image.network(
+                                        'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/1024px-Google_%22G%22_logo.svg.png',
+                                        height: 24,
+                                        errorBuilder:
+                                            (context, error, stackTrace) =>
+                                                const Icon(
+                                                  Icons.g_mobiledata,
+                                                  color: Colors.amberAccent,
+                                                  size: 28,
+                                                ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      const Text(
+                                        'Continue with Google',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                          );
                         },
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Image.network(
-                              'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/1024px-Google_%22G%22_logo.svg.png',
-                              height: 24,
-                              errorBuilder: (context, error, stackTrace) => const Icon(Icons.g_mobiledata, color: Colors.amberAccent, size: 28),
-                            ),
-                            const SizedBox(width: 12),
-                            const Text(
-                              'Continue with Google',
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                            ),
-                          ],
-                        ),
                       ),
                       const SizedBox(height: 32),
                       // Switch to Register Screen
@@ -272,7 +335,10 @@ class _LoginScreenState extends State<LoginScreen> {
                             },
                             child: const Text(
                               'Sign Up',
-                              style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                color: Colors.amberAccent,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ],

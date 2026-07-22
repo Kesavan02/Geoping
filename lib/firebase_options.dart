@@ -3,18 +3,52 @@
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 /// Default [FirebaseOptions] for use with your Firebase apps.
-///
-/// Example:
-/// ```dart
-/// import 'firebase_options.dart';
-/// // ...
-/// await Firebase.initializeApp(
-///   options: DefaultFirebaseOptions.currentPlatform,
-/// );
-/// ```
 class DefaultFirebaseOptions {
+  static String get web_apiKey =>
+      _env("WEB_APIKEY", "AIzaSyC61B3QLj5vByn9Rxwhyad8lyha98vj_8I");
+  static String get web_appId =>
+      _env("WEB_APPID", "1:559973593184:web:63efc0ffd8a1e4d2ad5305");
+
+  static String get android_apiKey =>
+      _env("ANDROID_APIKEY", "AIzaSyBMLj7K6VB0tWng3gOqgRXVIlZmoIYB8Vc");
+  static String get android_appId =>
+      _env("ANDROID_APPID", "1:559973593184:android:6b1620b499c7e2aead5305");
+
+  static String get ios_apiKey =>
+      _env("IOS_APIKEY", "AIzaSyC5QWjOag5X7dLmIC1vRwZmMePFAtqOh5g");
+  static String get ios_appId =>
+      _env("IOS_APPID", "1:559973593184:ios:3e9b4c9253dbfebcad5305");
+
+  static String get macos_apiKey =>
+      _env("MACOS_APIKEY", "AIzaSyC5QWjOag5X7dLmIC1vRwZmMePFAtqOh5g");
+  static String get macos_appId =>
+      _env("MACOS_APPID", "1:559973593184:ios:3e9b4c9253dbfebcad5305");
+
+  static String get windows_apiKey =>
+      _env("WINDOWS_APIKEY", "AIzaSyC61B3QLj5vByn9Rxwhyad8lyha98vj_8I");
+  static String get windows_appId =>
+      _env("WINDOWS_APPID", "1:559973593184:web:f0a66d8bdfe5e679ad5305");
+
+  static String get messagingSenderId =>
+      _env("FIREBASE_MESSAGINGSENDERID", "559973593184");
+  static String get projectId => _env("FIREBASE_PROJECTID", "near-drop-9af61");
+  static String get authDomain =>
+      _env("FIREBASE_AUTHDOMAIN", "near-drop-9af61.firebaseapp.com");
+  static String get storageBucket =>
+      _env("FIREBASE_STORAGEBUCKET", "near-drop-9af61.firebasestorage.app");
+  static String get iosBundleId => _env("IOS_BUNDLE_ID", "com.example.remainder");
+
+  static String _env(String key, String fallback) {
+    final fromEnv = String.fromEnvironment(key);
+    if (fromEnv.isNotEmpty) return fromEnv;
+    final fromDotEnv = dotenv.env[key];
+    if (fromDotEnv != null && fromDotEnv.isNotEmpty) return fromDotEnv;
+    return fallback;
+  }
+
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
       return web;
@@ -40,47 +74,47 @@ class DefaultFirebaseOptions {
     }
   }
 
-  static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyC61B3QLj5vByn9Rxwhyad8lyha98vj_8I',
-    appId: '1:559973593184:web:63efc0ffd8a1e4d2ad5305',
-    messagingSenderId: '559973593184',
-    projectId: 'near-drop-9af61',
-    authDomain: 'near-drop-9af61.firebaseapp.com',
-    storageBucket: 'near-drop-9af61.firebasestorage.app',
+  static FirebaseOptions get web => FirebaseOptions(
+    apiKey: web_apiKey,
+    appId: web_appId,
+    messagingSenderId: messagingSenderId,
+    projectId: projectId,
+    authDomain: authDomain,
+    storageBucket: storageBucket,
   );
 
-  static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyBMLj7K6VB0tWng3gOqgRXVIlZmoIYB8Vc',
-    appId: '1:559973593184:android:6b1620b499c7e2aead5305',
-    messagingSenderId: '559973593184',
-    projectId: 'near-drop-9af61',
-    storageBucket: 'near-drop-9af61.firebasestorage.app',
+  static FirebaseOptions get android => FirebaseOptions(
+    apiKey: android_apiKey,
+    appId: android_appId,
+    messagingSenderId: messagingSenderId,
+    projectId: projectId,
+    storageBucket: storageBucket,
   );
 
-  static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyC5QWjOag5X7dLmIC1vRwZmMePFAtqOh5g',
-    appId: '1:559973593184:ios:3e9b4c9253dbfebcad5305',
-    messagingSenderId: '559973593184',
-    projectId: 'near-drop-9af61',
-    storageBucket: 'near-drop-9af61.firebasestorage.app',
-    iosBundleId: 'com.example.remainder',
+  static FirebaseOptions get ios => FirebaseOptions(
+    apiKey: ios_apiKey,
+    appId: ios_appId,
+    messagingSenderId: messagingSenderId,
+    projectId: projectId,
+    storageBucket: storageBucket,
+    iosBundleId: iosBundleId,
   );
 
-  static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'AIzaSyC5QWjOag5X7dLmIC1vRwZmMePFAtqOh5g',
-    appId: '1:559973593184:ios:3e9b4c9253dbfebcad5305',
-    messagingSenderId: '559973593184',
-    projectId: 'near-drop-9af61',
-    storageBucket: 'near-drop-9af61.firebasestorage.app',
-    iosBundleId: 'com.example.remainder',
+  static FirebaseOptions get macos => FirebaseOptions(
+    apiKey: macos_apiKey,
+    appId: macos_appId,
+    messagingSenderId: messagingSenderId,
+    projectId: projectId,
+    storageBucket: storageBucket,
+    iosBundleId: iosBundleId,
   );
 
-  static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'AIzaSyC61B3QLj5vByn9Rxwhyad8lyha98vj_8I',
-    appId: '1:559973593184:web:f0a66d8bdfe5e679ad5305',
-    messagingSenderId: '559973593184',
-    projectId: 'near-drop-9af61',
-    authDomain: 'near-drop-9af61.firebaseapp.com',
-    storageBucket: 'near-drop-9af61.firebasestorage.app',
+  static FirebaseOptions get windows => FirebaseOptions(
+    apiKey: windows_apiKey,
+    appId: windows_appId,
+    messagingSenderId: messagingSenderId,
+    projectId: projectId,
+    authDomain: authDomain,
+    storageBucket: storageBucket,
   );
 }

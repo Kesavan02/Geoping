@@ -12,6 +12,8 @@ class LocationBloc extends Bloc<LocationEvent, LocationState> {
   LocationBloc(this._locationRepository) : super(LocationInitial()) {
     on<CheckLocationSettings>(_onCheckLocationSettings);
     on<RequestPermission>(_onRequestPermission);
+    on<OpenLocationSettings>(_onOpenLocationSettings);
+    on<OpenAppSettings>(_onOpenAppSettings);
     on<StartLocationTracking>(_onStartLocationTracking);
     on<StopLocationTracking>(_onStopLocationTracking);
     on<LocationUpdated>(_onLocationUpdated);
@@ -51,12 +53,29 @@ class LocationBloc extends Bloc<LocationEvent, LocationState> {
       if (permission == LocationPermission.whileInUse ||
           permission == LocationPermission.always) {
         add(StartLocationTracking());
+      } else if (permission == LocationPermission.deniedForever) {
+        await _locationRepository.openAppSettings();
+        emit(const LocationPermissionRequired('Location permission is permanently denied. Please enable it in app settings.'));
       } else {
         emit(const LocationPermissionRequired('Location permission was denied. Please enable it in settings.'));
       }
     } catch (e) {
       emit(LocationTrackingError(e.toString()));
     }
+  }
+
+  Future<void> _onOpenLocationSettings(
+    OpenLocationSettings event,
+    Emitter<LocationState> emit,
+  ) async {
+    await _locationRepository.openLocationSettings();
+  }
+
+  Future<void> _onOpenAppSettings(
+    OpenAppSettings event,
+    Emitter<LocationState> emit,
+  ) async {
+    await _locationRepository.openAppSettings();
   }
 
   void _onStartLocationTracking(

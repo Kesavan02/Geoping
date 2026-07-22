@@ -21,6 +21,8 @@ mixin LiveMapController on State<LiveMapScreen>, WidgetsBindingObserver {
   bool _isSearchExpanded = false;
   final FocusNode _searchFocusNode = FocusNode();
 
+  bool _isLocationDialogOpen = false;
+
   @override
   void initState() {
     super.initState();
@@ -39,6 +41,149 @@ mixin LiveMapController on State<LiveMapScreen>, WidgetsBindingObserver {
     final locState = context.read<LocationBloc>().state;
     if (locState is LocationTrackingSuccess) {
       _currentPosition = locState.position;
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        final state = context.read<LocationBloc>().state;
+        _checkAndShowLocationDialog(context, state);
+      }
+    });
+  }
+
+  void _checkAndShowLocationDialog(BuildContext context, LocationState state) {
+    if (!mounted) return;
+    if (state is LocationServiceDisabled || state is LocationPermissionRequired) {
+      if (!_isLocationDialogOpen) {
+        _isLocationDialogOpen = true;
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (dialogContext) {
+            final isServiceDisabled = state is LocationServiceDisabled;
+            final title = isServiceDisabled
+                ? 'Location Services Disabled'
+                : 'Location Permission Required';
+            final message = isServiceDisabled
+                ? 'Location (GPS) is currently disabled on your device. Bus Alarmer requires Location Services to track your journey and trigger arrival alarms.'
+                : (state is LocationPermissionRequired
+                    ? state.message
+                    : 'Location permission is required to track your journey.');
+
+            return PopScope(
+              canPop: false,
+              child: AlertDialog(
+                backgroundColor: Colors.grey[900],
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                icon: CircleAvatar(
+                  radius: 30,
+                  backgroundColor: Colors.amberAccent.withValues(alpha: 0.15),
+                  child: const Icon(
+                    Icons.location_off_rounded,
+                    color: Colors.amberAccent,
+                    size: 32,
+                  ),
+                ),
+                title: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 20,
+                  ),
+                ),
+                content: Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 14,
+                    height: 1.4,
+                  ),
+                ),
+                actionsAlignment: MainAxisAlignment.center,
+                actions: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.amberAccent,
+                          foregroundColor: Colors.black,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          elevation: 4,
+                        ),
+                        icon: Icon(
+                          isServiceDisabled
+                              ? Icons.location_off
+                              : Icons.verified_user,
+                          size: 20,
+                        ),
+                        label: Text(
+                          isServiceDisabled
+                              ? 'Turn On Location (GPS)'
+                              : 'Grant Permission',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
+                        onPressed: () {
+                          if (isServiceDisabled) {
+                            context
+                                .read<LocationBloc>()
+                                .add(OpenLocationSettings());
+                          } else {
+                            context
+                                .read<LocationBloc>()
+                                .add(RequestPermission());
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white70,
+                          side: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.2),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: const Text(
+                          "I've Enabled It / Check Again",
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        onPressed: () {
+                          context
+                              .read<LocationBloc>()
+                              .add(CheckLocationSettings());
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        ).then((_) {
+          _isLocationDialogOpen = false;
+        });
+      }
+    } else {
+      if (_isLocationDialogOpen) {
+        _isLocationDialogOpen = false;
+        Navigator.of(context, rootNavigator: true).pop();
+      }
     }
   }
 
